@@ -48,31 +48,6 @@ flowchart LR
 
 ### Streaming
 
-```mermaid
-flowchart LR
-
-    A[Sales Event Generated]
-
-    B[sales_producer.py]
-
-    C[Kafka<br/>sales-events]
-
-    D[PySpark Structured Streaming]
-
-    E[JSON Parsing]
-
-    F[Business Rules]
-
-    G[Bronze Layer]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-```
-
 - Apache Kafka
 - Kafka Topics
 - Python Producer
@@ -88,58 +63,6 @@ flowchart LR
 - PostgreSQL
 
 ### Infrastructure
-
-```mermaid
-flowchart TB
-
-    subgraph Docker Containers
-
-        K[Kafka Container]
-        Z[Zookeeper Container]
-        P[PostgreSQL Container]
-
-    end
-
-    subgraph WSL Ubuntu
-
-        SP[sales_producer.py]
-
-        KC[kafka_consumer.py]
-
-        SS[silver_sales.py]
-
-        GS[gold_sales.py]
-
-        PG[load_gold_to_postgres.py]
-
-    end
-
-    subgraph Storage
-
-        B[Bronze]
-        S[Silver]
-        G[Gold]
-
-    end
-
-    SP --> K
-
-    K --> KC
-
-    KC --> B
-
-    B --> SS
-
-    SS --> S
-
-    S --> GS
-
-    GS --> G
-
-    G --> PG
-
-    PG --> P
-```
 
 - Docker Desktop
 - Docker Compose
@@ -175,20 +98,29 @@ The objective is to process these events in real time and transform them into bu
 
 ## Data Flow
 
-```text
-Producer
-    ↓
-Kafka Topic
-    ↓
-PySpark Streaming
-    ↓
-Bronze Layer
-    ↓
-Silver Layer
-    ↓
-Gold Layer
-    ↓
-PostgreSQL
+```mermaid
+flowchart LR
+
+    A[Sales Event Generated]
+
+    B[sales_producer.py]
+
+    C[Kafka<br/>sales-events]
+
+    D[PySpark Structured Streaming]
+
+    E[JSON Parsing]
+
+    F[Business Rules]
+
+    G[Bronze Layer]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
 ```
 
 ---
@@ -209,27 +141,7 @@ flowchart LR
     S --> G
 ```
 
-```mermaid
-flowchart LR
-
-    A[Kafka Event]
-
-    B[Bronze<br/>Raw Data]
-
-    C[Silver<br/>Classification<br/>sale_date<br/>amount_category]
-
-    D[Gold<br/>Store Aggregations]
-
-    E[PostgreSQL<br/>Serving Layer]
-
-    A --> B
-
-    B --> C
-
-    C --> D
-
-    D --> E
-```
+---
 
 ## Bronze Layer
 
@@ -353,7 +265,7 @@ Provide summarized datasets optimized for reporting and business analysis.
 
 ## PostgreSQL Serving Layer
 
-Gold aggregates are loaded into PostgreSQL using Spark JDBC.
+The Gold layer is loaded into PostgreSQL using Spark JDBC.
 
 ### Target Table
 
@@ -370,9 +282,81 @@ transaction_count
 high_value_sales
 ```
 
+### Data Flow
+
+```mermaid
+flowchart LR
+
+    A[Gold Layer]
+
+    B[load_gold_to_postgres.py]
+
+    C[(PostgreSQL)]
+
+    A --> B
+
+    B --> C
+```
+
 ### Purpose
 
 Serve analytical data to reporting tools, dashboards and business users.
+
+---
+
+## Physical Infrastructure
+
+```mermaid
+flowchart TB
+
+    subgraph Docker Containers
+
+        K[Kafka Container]
+        Z[Zookeeper Container]
+        P[PostgreSQL Container]
+
+    end
+
+    subgraph WSL Ubuntu
+
+        SP[sales_producer.py]
+
+        KC[kafka_consumer.py]
+
+        SS[silver_sales.py]
+
+        GS[gold_sales.py]
+
+        PG[load_gold_to_postgres.py]
+
+    end
+
+    subgraph Storage
+
+        B[Bronze]
+        S[Silver]
+        G[Gold]
+
+    end
+
+    SP --> K
+
+    K --> KC
+
+    KC --> B
+
+    B --> SS
+
+    SS --> S
+
+    S --> GS
+
+    GS --> G
+
+    G --> PG
+
+    PG --> P
+```
 
 ---
 
