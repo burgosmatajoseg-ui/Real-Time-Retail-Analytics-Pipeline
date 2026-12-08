@@ -528,7 +528,294 @@ KafkaStreamingRetail
 │
 └── README.md
 ```
+# How to Run the Project
 
+## Prerequisites
+
+Before running this project, make sure the following software is installed:
+
+- Docker Desktop
+- Ubuntu WSL2
+- Python 3
+- Apache Spark (PySpark)
+- Git
+
+---
+
+# 1. Start Infrastructure
+
+Navigate to the Docker folder:
+
+```bash
+cd docker
+```
+
+Start all containers:
+
+```bash
+docker compose up -d
+```
+
+Verify containers are running:
+
+```bash
+docker ps
+```
+
+Expected containers:
+
+```text
+kafka
+zookeeper
+postgres
+```
+
+---
+
+# 2. Activate Python Environment
+
+Open Ubuntu WSL and navigate to the project directory:
+
+```bash
+cd "/mnt/d/Projects Azure/KafkaStreamingRetail"
+```
+
+Activate the virtual environment:
+
+```bash
+source venv_linux/bin/activate
+```
+
+Expected prompt:
+
+```text
+(venv_linux)
+```
+
+---
+
+# 3. Start Streaming Consumer
+
+Open a terminal and run:
+
+```bash
+python kafka_consumer.py
+```
+
+The consumer will:
+
+- Connect to Kafka
+- Parse JSON events
+- Apply business rules
+- Persist data into the Bronze layer
+
+---
+
+# 4. Generate Sales Events
+
+Open a second terminal.
+
+Activate the environment again:
+
+```bash
+source venv_linux/bin/activate
+```
+
+Run the producer:
+
+```bash
+python sales_producer.py
+```
+
+The producer continuously generates simulated retail sales transactions and publishes them to the Kafka topic.
+
+Example output:
+
+```text
+Sent:
+{
+  "sale_id": 25,
+  "product_id": 42,
+  "store_id": 3,
+  "quantity": 2,
+  "unit_price": 350.75,
+  "total_amount": 701.50
+}
+```
+
+---
+
+# 5. Generate Silver Layer
+
+Execute:
+
+```bash
+python silver_sales.py
+```
+
+This step:
+
+- Reads Bronze data
+- Enriches records
+- Creates business classifications
+- Generates the Silver layer
+
+Additional fields:
+
+```text
+sale_date
+amount_category
+```
+
+---
+
+# 6. Generate Gold Layer
+
+Execute:
+
+```bash
+python gold_sales.py
+```
+
+This step:
+
+- Reads Silver data
+- Aggregates transactions by store
+- Generates business-ready metrics
+
+Output metrics:
+
+```text
+total_sales
+transaction_count
+high_value_sales
+```
+
+---
+
+# 7. Load Gold Data into PostgreSQL
+
+Execute:
+
+```bash
+python load_gold_to_postgres.py
+```
+
+This step loads aggregated business data into PostgreSQL using Spark JDBC.
+
+Expected output:
+
+```text
+Data loaded to PostgreSQL
+```
+
+---
+
+# 8. Validate PostgreSQL Data
+
+Connect to PostgreSQL:
+
+```bash
+docker exec -it postgres psql -U postgres -d retaildb
+```
+
+Query the results:
+
+```sql
+SELECT * FROM store_sales;
+```
+
+Expected output:
+
+```text
+ store_id
+ total_sales
+ transaction_count
+ high_value_sales
+```
+
+Exit PostgreSQL:
+
+```sql
+\q
+```
+
+---
+
+# Complete Workflow
+
+```text
+1. Start Docker Containers
+
+docker compose up -d
+
+2. Start Consumer
+
+python kafka_consumer.py
+
+3. Start Producer
+
+python sales_producer.py
+
+4. Generate Silver Layer
+
+python silver_sales.py
+
+5. Generate Gold Layer
+
+python gold_sales.py
+
+6. Load PostgreSQL
+
+python load_gold_to_postgres.py
+
+7. Validate Results
+
+SELECT * FROM store_sales;
+```
+
+---
+
+# Stop the Environment
+
+Stop Spark applications:
+
+```text
+Ctrl + C
+```
+
+Stop Docker containers:
+
+```bash
+docker compose down
+```
+
+---
+
+# Output Artifacts
+
+The pipeline generates the following datasets:
+
+```text
+data/
+
+├── bronze/
+│   └── sales/
+│
+├── silver/
+│   └── sales/
+│
+└── gold/
+    └── store_sales/
+```
+
+Final serving layer:
+
+```text
+PostgreSQL
+
+└── store_sales
+```
 ---
 
 ## Key Features
