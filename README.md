@@ -1,36 +1,45 @@
-# Real-Time Retail Analytics Pipeline
+# Real-Time Retail Analytics Pipeline with Kafka, PySpark and PostgreSQL
 
-## Project Overview
+## Overview
 
-This project demonstrates an end-to-end real-time data engineering pipeline using Apache Kafka, PySpark Structured Streaming, PostgreSQL, Docker, and WSL.
+This project demonstrates an end-to-end real-time data engineering pipeline using Apache Kafka, PySpark Structured Streaming, PostgreSQL, Docker and WSL.
 
-Retail sales events are generated continuously, streamed through Kafka, processed with PySpark, organized using a Medallion Architecture (Bronze, Silver, Gold), and finally loaded into PostgreSQL for analytical consumption.
+A Python producer generates simulated retail sales events and publishes them to a Kafka topic. PySpark consumes the events in real time, processes them through a Medallion Architecture (Bronze, Silver and Gold), and finally loads business-ready aggregates into PostgreSQL for analytical consumption.
 
-The goal of this project is to showcase real-time data ingestion, transformation, aggregation, and persistence using open-source data engineering technologies.
+The objective of this project is to demonstrate streaming ingestion, data transformation, aggregation and persistence using open-source data engineering technologies.
 
 ---
 
 ## Architecture
 
 ```text
-Sales Producer
-      │
-      ▼
+sales_producer.py
+        │
+        ▼
 Kafka Topic (sales-events)
-      │
-      ▼
-PySpark Structured Streaming
-      │
-      ▼
+        │
+        ▼
+kafka_consumer.py
+        │
+        ▼
 Bronze Layer (Parquet)
-      │
-      ▼
+        │
+        ▼
+silver_sales.py
+        │
+        ▼
 Silver Layer (Parquet)
-      │
-      ▼
+        │
+        ▼
+gold_sales.py
+        │
+        ▼
 Gold Layer (Parquet)
-      │
-      ▼
+        │
+        ▼
+load_gold_to_postgres.py
+        │
+        ▼
 PostgreSQL
 ```
 
@@ -51,7 +60,7 @@ PostgreSQL
 
 ### Storage
 
-- Parquet Files
+- Parquet
 - PostgreSQL
 
 ### Infrastructure
@@ -66,7 +75,7 @@ PostgreSQL
 
 ---
 
-# Business Scenario
+## Business Scenario
 
 A retail company generates sales transactions continuously.
 
@@ -88,7 +97,7 @@ The objective is to process these events in real time and transform them into bu
 
 ---
 
-# Data Flow
+## Data Flow
 
 ```text
 Producer
@@ -112,9 +121,7 @@ PostgreSQL
 
 ## Bronze Layer
 
-Purpose:
-
-Store streaming data with minimal transformations.
+The Bronze layer stores streaming events consumed from Kafka with minimal transformations.
 
 ### Columns
 
@@ -129,6 +136,18 @@ timestamp
 sale_type
 ```
 
+### Sale Type Classification
+
+```text
+total_amount >= 1000
+        ↓
+HIGH_VALUE
+
+total_amount < 1000
+        ↓
+REGULAR
+```
+
 ### Storage Format
 
 ```text
@@ -139,40 +158,34 @@ Parquet
 
 ## Silver Layer
 
-Purpose:
-
-Clean, enrich, and standardize Bronze data.
+The Silver layer cleans, enriches and standardizes Bronze data.
 
 ### Transformations
 
-#### Sale Type Classification
+#### Sale Date
+
+The original timestamp is transformed into a business-friendly date field:
 
 ```text
-total_amount >= 1000
-    → HIGH_VALUE
-
-total_amount < 1000
-    → REGULAR
+timestamp
+    ↓
+sale_date
 ```
 
-#### Amount Category Classification
+#### Amount Category
 
 ```text
 0 - 499.99
-    → SMALL
+    ↓
+SMALL
 
 500 - 999.99
-    → MEDIUM
+    ↓
+MEDIUM
 
 1000+
-    → LARGE
-```
-
-#### Additional Fields
-
-```text
-sale_date
-amount_category
+    ↓
+LARGE
 ```
 
 ### Silver Schema
@@ -186,17 +199,19 @@ sale_date
 amount_category
 ```
 
+### Purpose
+
+Provide business-ready datasets with additional classifications and simplified structures for downstream consumption.
+
 ---
 
 ## Gold Layer
 
-Purpose:
-
-Generate business metrics and aggregated datasets.
+The Gold layer contains aggregated business metrics.
 
 ### Aggregation Logic
 
-Group sales by:
+Sales are grouped by:
 
 ```text
 store_id
@@ -218,11 +233,15 @@ high_value_sales
 | 4 | 3416.18 | 2 | 2 |
 | 6 | 2302.52 | 3 | 1 |
 
+### Purpose
+
+Provide summarized datasets optimized for reporting and business analysis.
+
 ---
 
-# PostgreSQL Serving Layer
+## PostgreSQL Serving Layer
 
-Gold data is loaded into PostgreSQL using Spark JDBC.
+Gold aggregates are loaded into PostgreSQL using Spark JDBC.
 
 ### Target Table
 
@@ -230,7 +249,7 @@ Gold data is loaded into PostgreSQL using Spark JDBC.
 store_sales
 ```
 
-### Structure
+### Columns
 
 ```sql
 store_id
@@ -239,11 +258,13 @@ transaction_count
 high_value_sales
 ```
 
-This layer can be consumed by reporting and BI tools.
+### Purpose
+
+Serve analytical data to reporting tools, dashboards and business users.
 
 ---
 
-# Project Structure
+## Project Structure
 
 ```text
 KafkaStreamingRetail
@@ -256,94 +277,95 @@ KafkaStreamingRetail
 │   ├── silver
 │   └── gold
 │
-├── producer
-│   └── sales_producer.py
+├── sales_producer.py
 │
-├── spark
-│   ├── kafka_consumer.py
-│   ├── silver_sales.py
-│   ├── gold_sales.py
-│   └── load_gold_to_postgres.py
+├── kafka_consumer.py
+│
+├── silver_sales.py
+│
+├── gold_sales.py
+│
+├── load_gold_to_postgres.py
 │
 └── README.md
 ```
 
 ---
 
-# Key Features
+## Key Features
 
-✅ Real-time event ingestion
+✅ Real-time event generation
 
-✅ Apache Kafka integration
+✅ Apache Kafka event streaming
 
 ✅ PySpark Structured Streaming
 
-✅ Medallion Architecture
+✅ Medallion Architecture implementation
 
 ✅ Bronze, Silver and Gold layers
 
-✅ Business rule implementation
+✅ Business rule classification
 
 ✅ Data aggregation
 
 ✅ PostgreSQL integration via JDBC
 
-✅ Dockerized deployment
+✅ Dockerized infrastructure
 
-✅ Linux (WSL) development environment
+✅ Linux-based development environment using WSL2
 
 ---
 
-# Skills Demonstrated
+## Skills Demonstrated
 
 - Data Engineering
+- Event-Driven Architectures
 - Apache Kafka
+- Kafka Topics
+- Python Producers
 - Apache Spark
 - PySpark Structured Streaming
+- Streaming Data Processing
 - Medallion Architecture
-- Data Lake Concepts
+- Bronze, Silver and Gold Layers
+- Parquet Data Storage
 - Data Transformation
 - Data Aggregation
 - JDBC Integration
 - PostgreSQL
 - Docker
-- Linux (WSL)
-- Python
+- WSL2
+- End-to-End Data Pipelines
 
 ---
 
-# What I Learned
+## Key Learning
 
-Through this project I gained hands-on experience with:
+One of the main objectives of this project was understanding that Medallion Architecture is a data engineering pattern rather than a Microsoft Fabric-specific feature.
 
-- Event-driven architectures
-- Kafka producers and consumers
-- Structured Streaming using PySpark
-- Real-time data processing
-- Medallion Architecture implementation outside Microsoft Fabric
-- Data storage using Parquet
-- Loading analytical datasets into PostgreSQL
-- Building complete end-to-end data pipelines
+The same Bronze, Silver and Gold concepts were implemented using Kafka, Spark, Parquet and PostgreSQL outside the Microsoft Fabric ecosystem.
+
+This project helped reinforce core data engineering concepts such as streaming ingestion, real-time processing, transformation layers, aggregation strategies and serving-layer design.
 
 ---
 
-# Future Improvements
+## Future Improvements
 
 - Incremental Gold processing
 - Partitioned Parquet storage
-- PostgreSQL automatic refresh
+- Automated PostgreSQL refresh
 - Power BI integration
-- Airflow orchestration
-- Dockerized Spark jobs
+- Apache Airflow orchestration
 - Delta Lake implementation
-- CI/CD pipeline deployment
+- CI/CD deployment pipeline
+- Cloud deployment on Azure
 
 ---
 
-# Author
+## Author
 
 **Jose Burgos**
 
-Data Engineer Portfolio Project
+Data Engineering Portfolio Project
 
-Real-Time Retail Analytics Pipeline
+**Real-Time Retail Analytics Pipeline with Kafka, PySpark and PostgreSQL**
