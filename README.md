@@ -12,35 +12,26 @@ The objective of this project is to demonstrate streaming ingestion, data transf
 
 ## Architecture
 
-```text
-sales_producer.py
-        │
-        ▼
-Kafka Topic (sales-events)
-        │
-        ▼
-kafka_consumer.py
-        │
-        ▼
-Bronze Layer (Parquet)
-        │
-        ▼
-silver_sales.py
-        │
-        ▼
-Silver Layer (Parquet)
-        │
-        ▼
-gold_sales.py
-        │
-        ▼
-Gold Layer (Parquet)
-        │
-        ▼
-load_gold_to_postgres.py
-        │
-        ▼
-PostgreSQL
+```mermaid
+flowchart TD
+
+    A[sales_producer.py] --> B[Kafka Topic<br/>sales-events]
+
+    B --> C[kafka_consumer.py<br/>PySpark Structured Streaming]
+
+    C --> D[Bronze Layer<br/>Parquet]
+
+    D --> E[silver_sales.py]
+
+    E --> F[Silver Layer<br/>Parquet]
+
+    F --> G[gold_sales.py]
+
+    G --> H[Gold Layer<br/>Parquet]
+
+    H --> I[load_gold_to_postgres.py]
+
+    I --> J[(PostgreSQL)]
 ```
 
 ---
