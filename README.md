@@ -13,25 +13,33 @@ The objective of this project is to demonstrate streaming ingestion, data transf
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
 
-    A[sales_producer.py] --> B[Kafka Topic<br/>sales-events]
+    Producer[sales_producer.py]
 
-    B --> C[kafka_consumer.py<br/>PySpark Structured Streaming]
+    Kafka[Kafka Topic<br/>sales-events]
 
-    C --> D[Bronze Layer<br/>Parquet]
+    Stream[PySpark Structured Streaming]
 
-    D --> E[silver_sales.py]
+    Bronze[Bronze<br/>Parquet]
 
-    E --> F[Silver Layer<br/>Parquet]
+    Silver[Silver<br/>Parquet]
 
-    F --> G[gold_sales.py]
+    Gold[Gold<br/>Parquet]
 
-    G --> H[Gold Layer<br/>Parquet]
+    PostgreSQL[(PostgreSQL)]
 
-    H --> I[load_gold_to_postgres.py]
+    Producer --> Kafka
 
-    I --> J[(PostgreSQL)]
+    Kafka --> Stream
+
+    Stream --> Bronze
+
+    Bronze --> Silver
+
+    Silver --> Gold
+
+    Gold --> PostgreSQL
 ```
 
 ---
@@ -39,6 +47,31 @@ flowchart TD
 ## Technology Stack
 
 ### Streaming
+
+```mermaid
+flowchart LR
+
+    A[Sales Event Generated]
+
+    B[sales_producer.py]
+
+    C[Kafka<br/>sales-events]
+
+    D[PySpark Structured Streaming]
+
+    E[JSON Parsing]
+
+    F[Business Rules]
+
+    G[Bronze Layer]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+```
 
 - Apache Kafka
 - Kafka Topics
@@ -55,6 +88,58 @@ flowchart TD
 - PostgreSQL
 
 ### Infrastructure
+
+```mermaid
+flowchart TB
+
+    subgraph Docker Containers
+
+        K[Kafka Container]
+        Z[Zookeeper Container]
+        P[PostgreSQL Container]
+
+    end
+
+    subgraph WSL Ubuntu
+
+        SP[sales_producer.py]
+
+        KC[kafka_consumer.py]
+
+        SS[silver_sales.py]
+
+        GS[gold_sales.py]
+
+        PG[load_gold_to_postgres.py]
+
+    end
+
+    subgraph Storage
+
+        B[Bronze]
+        S[Silver]
+        G[Gold]
+
+    end
+
+    SP --> K
+
+    K --> KC
+
+    KC --> B
+
+    B --> SS
+
+    SS --> S
+
+    S --> GS
+
+    GS --> G
+
+    G --> PG
+
+    PG --> P
+```
 
 - Docker Desktop
 - Docker Compose
@@ -109,6 +194,42 @@ PostgreSQL
 ---
 
 # Medallion Architecture
+
+```mermaid
+flowchart LR
+
+    B[Bronze Layer<br/>Raw Streaming Events]
+
+    S[Silver Layer<br/>Business Enrichment]
+
+    G[Gold Layer<br/>Business Aggregates]
+
+    B --> S
+
+    S --> G
+```
+
+```mermaid
+flowchart LR
+
+    A[Kafka Event]
+
+    B[Bronze<br/>Raw Data]
+
+    C[Silver<br/>Classification<br/>sale_date<br/>amount_category]
+
+    D[Gold<br/>Store Aggregations]
+
+    E[PostgreSQL<br/>Serving Layer]
+
+    A --> B
+
+    B --> C
+
+    C --> D
+
+    D --> E
+```
 
 ## Bronze Layer
 
