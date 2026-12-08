@@ -122,7 +122,150 @@ flowchart LR
     E --> F
     F --> G
 ```
+## Screenshots
 
+The following screenshots illustrate the end-to-end execution of the pipeline, from event generation to analytical data delivery.
+
+---
+
+### Event Generation
+
+The Python producer generates simulated retail sales transactions and continuously publishes them to the Kafka topic.
+
+![Producer Output](images/producer.png)
+
+**Highlights**
+
+- Simulated retail sales events
+- JSON message generation
+- Kafka event publishing
+- Continuous data stream
+
+---
+
+### Real-Time Streaming Consumption
+
+PySpark Structured Streaming consumes events from Kafka in real time, parses JSON messages, and applies business rules.
+
+![Streaming Consumer](images/streaming-consumer.png)
+
+**Highlights**
+
+- Kafka topic subscription
+- Real-time event processing
+- JSON parsing
+- Structured DataFrame creation
+- Business rule execution
+
+---
+
+### Bronze Layer
+
+Raw events are persisted into the Bronze layer using Parquet format.
+
+![Bronze Layer](images/bronze-layer.png)
+
+**Purpose**
+
+- Store streaming events
+- Preserve event history
+- Provide a replayable data source
+- Enable downstream transformations
+
+---
+
+### Silver Layer Transformations
+
+The Silver layer enriches and standardizes the data by applying business logic and data quality transformations.
+
+![Silver Layer](images/silver-layer.png)
+
+**Transformations**
+
+- Sale type classification
+- Date standardization
+- Amount categorization
+- Dataset simplification
+
+Generated fields:
+
+```text
+sale_type
+sale_date
+amount_category
+```
+
+---
+
+### Gold Layer Aggregations
+
+Business-ready aggregates are generated from the Silver layer.
+
+![Gold Layer](images/gold-layer.png)
+
+**Business Metrics**
+
+- Total sales by store
+- Transaction counts
+- High-value sales counts
+
+Example metrics:
+
+```text
+store_id
+total_sales
+transaction_count
+high_value_sales
+```
+
+---
+
+### PostgreSQL Serving Layer
+
+Gold aggregates are loaded into PostgreSQL using Spark JDBC and become available for reporting and analytical consumption.
+
+![PostgreSQL Results](images/postgresql-results.png)
+
+**Output Table**
+
+```sql
+store_sales
+```
+
+**Columns**
+
+```sql
+store_id
+total_sales
+transaction_count
+high_value_sales
+```
+
+This layer represents the final analytical dataset produced by the pipeline.
+
+---
+
+### End-to-End Pipeline Validation
+
+The project successfully demonstrates the complete data flow:
+
+```text
+Sales Event
+        ↓
+Kafka
+        ↓
+PySpark Streaming
+        ↓
+Bronze Layer
+        ↓
+Silver Layer
+        ↓
+Gold Layer
+        ↓
+PostgreSQL
+```
+
+Every stage of the pipeline was validated independently and as part of the complete end-to-end workflow.
 ---
 
 # Medallion Architecture
